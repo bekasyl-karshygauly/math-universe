@@ -10,11 +10,12 @@ import { TeacherCabinet } from './TeacherCabinet';
 import styles from './groups.module.css';
 
 /** The Groups tab of the Activity screen: the teacher dashboard for teachers, then the student's own groups. */
-export function GroupsView({ lang, signedIn, onSignIn, joinCode }: {
+export function GroupsView({ lang, signedIn, onSignIn, joinCode, onJoinCodeUsed }: {
   lang: Language;
   signedIn: boolean;
   onSignIn?: () => void;
   joinCode?: string;
+  onJoinCodeUsed?: () => void;
 }) {
   const t = I18N[lang];
   const [data, setData] = useState<MyGroups>();
@@ -63,7 +64,7 @@ export function GroupsView({ lang, signedIn, onSignIn, joinCode }: {
   return (
     <div className={styles.groups}>
       {data.teacher && <TeacherCabinet lang={lang} data={data} onChange={setData} />}
-      <StudentGroups lang={lang} data={data} onChange={setData} joinCode={joinCode} />
+      <StudentGroups lang={lang} data={data} onChange={setData} joinCode={joinCode} onJoinCodeUsed={onJoinCodeUsed} />
     </div>
   );
 }

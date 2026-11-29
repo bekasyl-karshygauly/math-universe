@@ -15,11 +15,13 @@ import { shortDate } from '../activity/format';
 import { courseName, errorText } from './shared';
 import styles from './groups.module.css';
 
-export function StudentGroups({ lang, data, onChange, joinCode }: {
+export function StudentGroups({ lang, data, onChange, joinCode, onJoinCodeUsed }: {
   lang: Language;
   data: MyGroups;
   onChange: (next: MyGroups) => void;
   joinCode?: string;
+  /** The invite code has been checked; the page forgets it so coming back does not check it again. */
+  onJoinCodeUsed?: () => void;
 }) {
   const t = I18N[lang];
   const titleId = useId();
@@ -56,7 +58,10 @@ export function StudentGroups({ lang, data, onChange, joinCode }: {
 
   // An invite link opens this screen with the code filled in and checked.
   useEffect(() => {
-    if (joinCode) void check(joinCode);
+    if (joinCode) {
+      void check(joinCode);
+      onJoinCodeUsed?.();
+    }
     // Runs once for the code the screen was opened with.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
