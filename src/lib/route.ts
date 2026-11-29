@@ -14,11 +14,14 @@ import type { NavPage } from '../components/NavTabs';
  *   #/math1                    Math 1, lectures
  *   #/math1/<n>/<part>         lecture n (1-based), part: video | practice | check
  *   #/math1/variant | trainer | glossary
- *   #/calc, #/plot, #/quiz, #/activity, #/notes, #/hacks, #/bonus
+ *   #/activity                 Activity, "My activity"
+ *   #/activity/community | groups
+ *   #/calc, #/plot, #/quiz, #/notes, #/hacks, #/bonus
  */
 
 export type Math1Section = 'lectures' | 'variant' | 'trainer' | 'glossary';
 export type LecturePart = 'theory' | 'video' | 'practice' | 'check';
+export type ActivityTab = 'me' | 'community' | 'groups';
 
 export interface Route {
   page: NavPage;
@@ -27,11 +30,13 @@ export interface Route {
   section?: Math1Section;
   lecture?: number;
   part?: LecturePart;
+  tab?: ActivityTab;
 }
 
 const PAGES: NavPage[] = ['home', 'courses', 'math1', 'calc', 'plot', 'quiz', 'activity', 'notes', 'hacks', 'bonus'];
 const SECTIONS: Math1Section[] = ['lectures', 'variant', 'trainer', 'glossary'];
 const PARTS: LecturePart[] = ['theory', 'video', 'practice', 'check'];
+const ACTIVITY_TABS: ActivityTab[] = ['me', 'community', 'groups'];
 const SLUG = /^[a-z0-9_-]{1,64}$/i;
 
 const HOME: Route = { page: 'home' };
@@ -73,6 +78,11 @@ export function parseRoute(hash: string): Route {
     return { page, section: 'lectures', lecture: n, part: n ? part : undefined };
   }
 
+  if (page === 'activity') {
+    const tab = parts[1] as ActivityTab | undefined;
+    return tab && ACTIVITY_TABS.includes(tab) && tab !== 'me' ? { page, tab } : { page };
+  }
+
   return { page };
 }
 
@@ -90,6 +100,7 @@ export function formatRoute(route: Route): string {
       if (route.part && route.part !== 'theory') seg.push(route.part);
     }
   }
+  if (route.page === 'activity' && route.tab && route.tab !== 'me') seg.push(route.tab);
   return '#/' + seg.map((s) => encodeURIComponent(String(s))).join('/');
 }
 
