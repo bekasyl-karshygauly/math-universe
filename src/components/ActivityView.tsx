@@ -9,6 +9,7 @@ import {
   type CommunityActivity, type TimeRanking,
 } from '../lib/activity';
 import { useAuth } from '../lib/auth-context';
+import type { ActivityTab } from '../lib/route';
 import type { Language } from '../lib/storage';
 import { PageHeader } from './ui/PageHeader';
 import { SegmentedTabs } from './ui/SegmentedTabs';
@@ -24,19 +25,20 @@ const metrics = [
   ['learners', 'activity_learners', BookOpen],
 ] as const;
 
-export type ActivityTab = 'me' | 'community' | 'groups';
-
-export function ActivityView({ lang, onSignIn, embedded = false, initialTab = 'me', joinCode }: {
+export function ActivityView({ lang, onSignIn, embedded = false, tab = 'me', onTabChange, joinCode, onJoinCodeUsed }: {
   lang: Language;
   onSignIn?: () => void;
   embedded?: boolean;
-  initialTab?: ActivityTab;
+  /** The open tab; the page keeps it in the address (#/activity/groups). */
+  tab?: ActivityTab;
+  onTabChange?: (tab: ActivityTab) => void;
   /** Code from an invite link; opens the join screen filled in. */
   joinCode?: string;
+  /** Called once the join screen has checked the code, so returning to the tab does not check it again. */
+  onJoinCodeUsed?: () => void;
 }) {
   const { user, loading } = useAuth();
   const t = I18N[lang];
-  const [tab, setTab] = useState<ActivityTab>(initialTab);
   const eyebrow = tab === 'me' ? t.act_eyebrow_me : tab === 'groups' ? t.grp_eyebrow : t.activity_eyebrow;
   const title = tab === 'me' ? t.act_my_title : tab === 'groups' ? t.grp_title : t.activity_title;
   const key = user?.id ?? 'guest';
@@ -50,7 +52,7 @@ export function ActivityView({ lang, onSignIn, embedded = false, initialTab = 'm
         label={t.nav_activity}
         idPrefix="activity"
         value={tab}
-        onChange={setTab}
+        onChange={next => onTabChange?.(next)}
         items={[
           { id: 'me', label: t.act_tab_me },
           { id: 'community', label: t.act_tab_community },
@@ -61,7 +63,7 @@ export function ActivityView({ lang, onSignIn, embedded = false, initialTab = 'm
         {loading ? <p className="empty-state" role="status">{t.loading}</p> : tab === 'me' ? (
           <MyActivity key={key} lang={lang} signedIn={!!user} />
         ) : tab === 'groups' ? (
-          <GroupsView key={key} lang={lang} signedIn={!!user} onSignIn={onSignIn} joinCode={joinCode} />
+          <GroupsView key={key} lang={lang} signedIn={!!user} onSignIn={onSignIn} joinCode={joinCode} onJoinCodeUsed={onJoinCodeUsed} />
         ) : (
           <>
             <LiveNow lang={lang} signedIn={!!user} onSignIn={onSignIn} />

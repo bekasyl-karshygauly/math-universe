@@ -13,7 +13,6 @@ import { MATH1_COURSE_ID, MATH1_LECTURE_COUNT } from '../data/math1/constants';
 import { useAuth } from '../lib/auth-context';
 import { useActivityTracker } from '../lib/activity';
 import { CODE_PATTERN, normalizeCode } from '../lib/groups';
-import type { ActivityTab } from '../components/ActivityView';
 import { useHashRoute, type Route } from '../lib/route';
 
 import { LenisProvider, scrollToTop } from '../components/LenisProvider';
@@ -79,8 +78,8 @@ export default function HomePage() {
   const [showAIChat, setShowAIChat] = useState(false);
   const [showSolver, setShowSolver] = useState(false);
   const [showOnline, setShowOnline] = useState(false);
-  // Which Activity tab opens next; an invite link (?join=CODE) also carries its code.
-  const [activityStart, setActivityStart] = useState<{ tab: ActivityTab; code?: string }>({ tab: 'me' });
+  // Code from an invite link (?join=CODE), kept until the join screen has checked it.
+  const [joinCode, setJoinCode] = useState<string>();
   useActivityTracker(loading, user?.id, currentPage === 'courses' && selectedCourseId ? 'lesson' : currentPage);
 
   // Load state on mount
@@ -100,8 +99,8 @@ export default function HomePage() {
       window.history.replaceState(null, '', window.location.pathname + (query ? `?${query}` : '') + window.location.hash);
       const code = normalizeCode(join);
       if (CODE_PATTERN.test(code)) {
-        setActivityStart({ tab: 'groups', code });
-        navigate({ page: 'activity' }, { replace: true });
+        setJoinCode(code);
+        navigate({ page: 'activity', tab: 'groups' }, { replace: true });
       }
     }
   }, []);
@@ -210,14 +209,12 @@ export default function HomePage() {
 
   // Section navigation always lands on the section root ("Курсы" from inside a course opens the catalog)
   const goTo = (page: NavPage) => {
-    if (page === 'activity') setActivityStart({ tab: 'me' });
     navigate({ page });
     scrollToTop(!reduceMotion);
   };
 
   const openGroups = () => {
-    setActivityStart({ tab: 'groups' });
-    navigate({ page: 'activity' });
+    navigate({ page: 'activity', tab: 'groups' });
     scrollToTop(!reduceMotion);
   };
 
@@ -436,10 +433,12 @@ export default function HomePage() {
             {currentPage === 'activity' && (
               <motion.div key="activity-view" {...viewMotion}>
                 <ActivityView
-                  key={`${activityStart.tab}-${activityStart.code ?? ''}`}
                   lang={state.lang}
-                  initialTab={activityStart.tab}
-                  joinCode={activityStart.code}
+                  tab={route.tab ?? 'me'}
+                  // Like the parts of a lecture, tab clicks replace the history entry, so Back leaves the section.
+                  onTabChange={tab => navigate({ page: 'activity', tab }, { replace: true })}
+                  joinCode={joinCode}
+                  onJoinCodeUsed={() => setJoinCode(undefined)}
                   onSignIn={() => setShowAuth(true)}
                 />
               </motion.div>
