@@ -6,7 +6,9 @@ import { Language } from '../lib/storage';
 import { I18N } from '../data/i18n';
 import { playSmoothSound } from '../lib/sound';
 
-export type NavPage = 'home' | 'courses' | 'math1' | 'calc' | 'plot' | 'quiz' | 'activity' | 'notes' | 'hacks' | 'bonus';
+export type NavPage = 'home' | 'courses' | 'math1' | 'calc' | 'plot' | 'quiz' | 'activity' | 'notes' | 'hacks' | 'bonus'
+  // Screens reached from links (footer, profile), not from the section tabs.
+  | 'stats' | 'certificates' | 'verify';
 
 interface NavTabsProps {
   currentPage: NavPage;
