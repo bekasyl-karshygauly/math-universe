@@ -1,0 +1,145 @@
+.view { min-width: 0; --series-study: var(--chart-1); --series-other: var(--chart-4); }
+.stack { display: grid; gap: 20px; min-width: 0; }
+.panel { display: grid; gap: 12px; min-width: 0; padding: clamp(14px, 3vw, 24px); }
+.panelTitle { font-size: 20px; }
+.blockTitle { margin-top: 6px; font-size: 15px; font-weight: 700; }
+.notes { display: grid; gap: 4px; }
+
+/* ───── Totals ───── */
+.tiles {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin: 0;
+  border-top: 1px solid var(--border); border-inline-start: 1px solid var(--border); background: var(--surface);
+}
+/* Visual order: number, label, note; the label stays first in the markup for screen readers. */
+.tile {
+  display: flex; flex-direction: column; gap: 4px; min-width: 0;
+  padding: clamp(14px, 2.5vw, 22px); border-inline-end: 1px solid var(--border); border-bottom: 1px solid var(--border);
+}
+.tile dt { order: 2; color: var(--text-secondary); font-size: 13px; overflow-wrap: anywhere; }
+.tile dd { order: 1; margin: 0; }
+.tile dd + dd { order: 3; }
+.tileValue { font-family: var(--font-display); font-size: clamp(26px, 4vw, 36px); line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tileNote { color: var(--text-secondary); font-size: 12px; }
+.rowHead { color: var(--text-primary); font-size: 14px; font-weight: 600; letter-spacing: normal; text-align: start; text-transform: none; }
+
+.mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0; }
+.mini > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 4px; min-width: 0; }
+.mini dt { color: var(--text-secondary); font-size: 13px; }
+.mini dd { margin: 0; font-family: var(--font-display); font-size: 26px; font-variant-numeric: tabular-nums; }
+
+/* ───── Weekly chart ───── */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; color: var(--text-secondary); font-size: 13px; }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.swatchStudy, .swatchOther { flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--series-study); }
+.swatchOther { background: var(--series-other); }
+.weeks {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px;
+  height: 200px; border-bottom: 1px solid var(--border);
+}
+.week { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; padding-bottom: 22px; }
+.weekStack { display: flex; flex-direction: column; gap: 2px; min-height: 0; width: 100%; max-width: 36px; margin-inline: auto; }
+.study, .other { display: block; min-height: 2px; background: var(--series-study); }
+.other { background: var(--series-other); }
+.weekStack > span:first-child { border-radius: 4px 4px 0 0; }
+.weekTick {
+  position: absolute; inset-inline: 0; bottom: 0; overflow: hidden;
+  color: var(--text-secondary); font-size: 11px; text-align: center; white-space: nowrap; text-overflow: ellipsis;
+}
+.tableToggle { font-size: 13px; }
+.tableToggle summary { color: var(--text-secondary); cursor: pointer; }
+.tableToggle table { width: 100%; margin-top: 8px; }
+
+/* ───── Lecture bars ───── */
+.bars { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bar { display: grid; grid-template-columns: minmax(0, 2fr) minmax(80px, 1fr) 3ch; align-items: center; gap: 12px; font-size: 13px; }
+.barLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barTrack { height: 8px; background: var(--surface-soft); }
+.barFill { display: block; height: 100%; background: var(--chart-1); }
+.barValue { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-secondary); text-align: end; }
+
+@media (max-width: 640px) {
+  .weeks { gap: 2px; }
+  /* Every other week label, so the dates stay readable on a phone. */
+  .week:nth-child(even) .weekTick { visibility: hidden; }
+  .bar { grid-template-columns: minmax(0, 1fr) 3ch; }
+  .barTrack { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* ───── Certificates ───── */
+.courses { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
+.course { display: grid; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.courseHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.courseName { font-weight: 700; }
+.courseMeta { color: var(--text-secondary); font-family: var(--font-mono); font-size: 13px; }
+.courseTrack { height: 6px; background: var(--surface-soft); }
+.courseFill { display: block; height: 100%; background: var(--primary); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.issueForm {
+  display: grid; gap: 12px; max-width: 520px; padding: 16px;
+  border: 1px solid var(--border); border-inline-start: 3px solid var(--primary); background: var(--surface-secondary);
+}
+.previewHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+
+/* The sheet keeps paper colours in both themes: it is what gets printed. Sizes are in container units,
+   so the screen preview and the A4 page are the same layout at different scales. */
+.sheetWrap { container-type: inline-size; width: 100%; max-width: 980px; }
+.sheet {
+  --ink: #1d3236; --muted: #5b6f72; --accent: #176668; --rule: #c7d3d5;
+  aspect-ratio: 297 / 210; width: 100%; padding: 3.2cqw; background: #fff; color: var(--ink);
+  box-shadow: var(--shadow-md); font-family: var(--font-ui);
+}
+.sheetFrame {
+  display: flex; flex-direction: column; height: 100%; padding: 3.4cqw 4.2cqw 2.6cqw;
+  border: 0.25cqw solid var(--accent); outline: 0.08cqw solid var(--accent); outline-offset: -0.9cqw;
+}
+.sheetHead { display: flex; align-items: baseline; justify-content: space-between; gap: 2cqw; }
+.brand { font-family: var(--font-display); font-size: 2.1cqw; letter-spacing: 0.04em; color: var(--accent); }
+.sheetCode { font-family: var(--font-mono); font-size: 1.25cqw; color: var(--muted); letter-spacing: 0.08em; }
+.sheetBody { display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: center; gap: 1.3cqw; text-align: center; }
+.sheetTitle { font-family: var(--font-display); font-size: 5.4cqw; line-height: 1; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
+.sheetPre, .sheetPost { max-width: 70cqw; font-size: 1.75cqw; line-height: 1.45; color: var(--ink); }
+.sheetName {
+  max-width: 80cqw; padding: 0.4cqw 3cqw 0.9cqw; border-bottom: 0.1cqw solid var(--rule);
+  font-family: var(--font-display); font-size: 4.2cqw; line-height: 1.15; overflow-wrap: anywhere;
+}
+.sheetFacts { display: flex; flex-wrap: wrap; justify-content: center; gap: 1cqw 5cqw; margin: 1.2cqw 0 0; }
+.sheetFacts > div { display: flex; flex-direction: column-reverse; gap: 0.3cqw; }
+.sheetFacts dt { font-size: 1.05cqw; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.sheetFacts dd { margin: 0; font-size: 1.6cqw; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sheetFoot { display: grid; gap: 0.5cqw; padding-top: 1.2cqw; border-top: 0.1cqw solid var(--rule); font-size: 1.05cqw; color: var(--muted); text-align: center; }
+.sheetFoot b { color: var(--ink); font-family: var(--font-mono); font-weight: 400; overflow-wrap: anywhere; }
+
+/* ───── Verification ───── */
+.verifyForm { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.verifyForm > div:first-child { flex: 1 1 240px; max-width: 340px; }
+.verifyForm > button { margin-top: 25px; }
+.result { display: grid; gap: 12px; max-width: 640px; padding: 18px; border: 1px solid var(--border); background: var(--surface); }
+.resultOk { border-inline-start: 4px solid var(--accent-emerald); }
+.resultBad { border-inline-start: 4px solid var(--accent-rose); }
+.resultTitle { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; }
+.resultOk .resultTitle svg { color: var(--accent-emerald); }
+.resultBad .resultTitle svg { color: var(--accent-rose); }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 0; font-size: 14px; }
+.facts dt { color: var(--text-secondary); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.holder { font-family: var(--font-display); font-size: 22px; }
+
+@media (max-width: 640px) {
+  .verifyForm > button { margin-top: 0; }
+  .facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .facts dd { margin-bottom: 8px; }
+}
+
+/* ───── Printing a certificate ─────
+   CertificatesView portals a copy of the sheet into <body> and marks <html> while the print dialog is open. */
+.printCopy { display: none; }
+
+@media print {
+  :global(html.mu-print-certificate) body > :not(.printCopy) { display: none !important; }
+  :global(html.mu-print-certificate) .printCopy { display: block; width: 297mm; height: 210mm; }
+  .printCopy .sheetWrap { max-width: none; }
+  .printCopy .sheet {
+    box-shadow: none; padding: 9.5mm;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+}

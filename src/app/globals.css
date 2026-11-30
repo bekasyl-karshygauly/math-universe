@@ -1137,6 +1137,12 @@ textarea.field-input {
   padding-bottom: 72px;
 }
 
+.app-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
 .app-footer {
   border-top: 1px solid var(--border-hover);
   padding-top: 28px;

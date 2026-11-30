@@ -58,6 +58,12 @@ export function weekdayShort(lang: Language, date: Date) {
   return new Intl.DateTimeFormat(htmlLang(lang), { weekday: 'short' }).format(date);
 }
 
+/** "30 ноября 2026 г.", "2026 жылғы 30 қараша", "November 30, 2026" */
+export function fullDate(lang: Language, date: Date) {
+  if (lang === 'kz') return `${date.getFullYear()} жылғы ${date.getDate()} ${KZ_MONTHS[date.getMonth()]}`;
+  return new Intl.DateTimeFormat(htmlLang(lang), { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+}
+
 /** "понедельник, 16 ноября", "16 қараша, дүйсенбі", "Monday, November 16" */
 export function longDate(lang: Language, date: Date) {
   if (lang === 'kz') return `${date.getDate()} ${KZ_MONTHS[date.getMonth()]}, ${KZ_WEEKDAYS[date.getDay()]}`;

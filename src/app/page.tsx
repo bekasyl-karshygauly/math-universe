@@ -40,6 +40,9 @@ const QuizView = dynamic(() => import('../components/QuizView').then((m) => m.Qu
 const NotesView = dynamic(() => import('../components/NotesView').then((m) => m.NotesView), { ssr: false, loading: ViewLoading });
 const Math1View = dynamic(() => import('../components/math1/Math1View').then((m) => m.Math1View), { ssr: false, loading: ViewLoading });
 const ActivityView = dynamic(() => import('../components/ActivityView').then((m) => m.ActivityView), { ssr: false, loading: ViewLoading });
+const StatsView = dynamic(() => import('../components/platform/StatsView').then((m) => m.StatsView), { ssr: false, loading: ViewLoading });
+const CertificatesView = dynamic(() => import('../components/platform/CertificatesView').then((m) => m.CertificatesView), { ssr: false, loading: ViewLoading });
+const VerifyView = dynamic(() => import('../components/platform/VerifyView').then((m) => m.VerifyView), { ssr: false, loading: ViewLoading });
 
 const WhyItWorksModal = dynamic(() => import('../components/WhyItWorksModal').then((m) => m.WhyItWorksModal), {
   ssr: false,
@@ -80,7 +83,9 @@ export default function HomePage() {
   const [showOnline, setShowOnline] = useState(false);
   // Code from an invite link (?join=CODE), kept until the join screen has checked it.
   const [joinCode, setJoinCode] = useState<string>();
-  useActivityTracker(loading, user?.id, currentPage === 'courses' && selectedCourseId ? 'lesson' : currentPage);
+  // The server knows the section screens; the link-only pages (statistics, certificates) count as Activity.
+  const trackedScreen = currentPage === 'stats' || currentPage === 'certificates' || currentPage === 'verify' ? 'activity' : currentPage;
+  useActivityTracker(loading, user?.id, currentPage === 'courses' && selectedCourseId ? 'lesson' : trackedScreen);
 
   // Load state on mount
   useEffect(() => {
@@ -466,6 +471,24 @@ export default function HomePage() {
               </motion.div>
             )}
 
+            {currentPage === 'stats' && (
+              <motion.div key="stats-view" {...viewMotion}>
+                <StatsView lang={state.lang} />
+              </motion.div>
+            )}
+
+            {currentPage === 'certificates' && (
+              <motion.div key="certificates-view" {...viewMotion}>
+                <CertificatesView lang={state.lang} onSignIn={() => setShowAuth(true)} />
+              </motion.div>
+            )}
+
+            {currentPage === 'verify' && (
+              <motion.div key="verify-view" {...viewMotion}>
+                <VerifyView lang={state.lang} code={route.code} onCode={(code) => navigate({ page: 'verify', code }, { replace: true })} />
+              </motion.div>
+            )}
+
             {currentPage === 'hacks' && <HacksView key="hacks-view" lang={state.lang} />}
 
             {currentPage === 'bonus' && <BonusView key="bonus-view" lang={state.lang} />}
@@ -475,9 +498,21 @@ export default function HomePage() {
         <footer className="container">
           <div className="app-footer">
             <span>Math Universe © 2026 · {t('footer')}</span>
-            <a className="text-link" href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/legacy.html`} target="_blank" rel="noopener">
-              {t('footer_legacy')} ↗
-            </a>
+            <span className="app-footer__links">
+              {/* Real links (open in a new tab), but a plain click navigates like the section tabs and scrolls up */}
+              {(['stats', 'verify'] as const).map((page) => (
+                <a key={page} className="text-link" href={`#/${page}`} onClick={(event) => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+                  event.preventDefault();
+                  goTo(page);
+                }}>
+                  {t(page === 'stats' ? 'pf_link' : 'cert_link')}
+                </a>
+              ))}
+              <a className="text-link" href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/legacy.html`} target="_blank" rel="noopener">
+                {t('footer_legacy')} ↗
+              </a>
+            </span>
           </div>
         </footer>
 
@@ -493,6 +528,10 @@ export default function HomePage() {
               onOpenGroups={() => {
                 setShowDashboard(false);
                 openGroups();
+              }}
+              onOpenCertificates={() => {
+                setShowDashboard(false);
+                goTo('certificates');
               }}
               lang={state.lang}
               progress={state.progress}

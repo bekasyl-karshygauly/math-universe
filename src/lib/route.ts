@@ -17,6 +17,9 @@ import type { NavPage } from '../components/NavTabs';
  *   #/activity                 Activity, "My activity"
  *   #/activity/community | groups
  *   #/calc, #/plot, #/quiz, #/notes, #/hacks, #/bonus
+ *   #/stats                    platform totals
+ *   #/certificates             the learner's certificates
+ *   #/verify/<code>            public check of a certificate
  */
 
 export type Math1Section = 'lectures' | 'variant' | 'trainer' | 'glossary';
@@ -31,9 +34,11 @@ export interface Route {
   lecture?: number;
   part?: LecturePart;
   tab?: ActivityTab;
+  /** Certificate code on #/verify (letters and digits only). */
+  code?: string;
 }
 
-const PAGES: NavPage[] = ['home', 'courses', 'math1', 'calc', 'plot', 'quiz', 'activity', 'notes', 'hacks', 'bonus'];
+const PAGES: NavPage[] = ['home', 'courses', 'math1', 'calc', 'plot', 'quiz', 'activity', 'notes', 'hacks', 'bonus', 'stats', 'certificates', 'verify'];
 const SECTIONS: Math1Section[] = ['lectures', 'variant', 'trainer', 'glossary'];
 const PARTS: LecturePart[] = ['theory', 'video', 'practice', 'check'];
 const ACTIVITY_TABS: ActivityTab[] = ['me', 'community', 'groups'];
@@ -83,6 +88,11 @@ export function parseRoute(hash: string): Route {
     return tab && ACTIVITY_TABS.includes(tab) && tab !== 'me' ? { page, tab } : { page };
   }
 
+  if (page === 'verify') {
+    const code = (parts[1] ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    return code ? { page, code } : { page };
+  }
+
   return { page };
 }
 
@@ -101,6 +111,7 @@ export function formatRoute(route: Route): string {
     }
   }
   if (route.page === 'activity' && route.tab && route.tab !== 'me') seg.push(route.tab);
+  if (route.page === 'verify' && route.code) seg.push(route.code);
   return '#/' + seg.map((s) => encodeURIComponent(String(s))).join('/');
 }
 
