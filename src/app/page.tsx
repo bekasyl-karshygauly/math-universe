@@ -4,20 +4,22 @@ import React, { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { applyMotionPref, useReduceMotion } from '../lib/motionPref';
-import { Check, Search, ArrowUpRight } from 'lucide-react';
+import { Check, Search } from 'lucide-react';
 import { AppState, Language, Theme, loadStoredState, saveStoredState } from '../lib/storage';
 import { I18N } from '../data/i18n';
-import { fmt, htmlLang } from '../data/i18n-lab';
+import { htmlLang } from '../data/i18n-lab';
 import { COURSES } from '../data/courses';
 import { MATH1_COURSE_ID, MATH1_LECTURE_COUNT } from '../data/math1/constants';
 import { useAuth } from '../lib/auth-context';
 import { useActivityTracker } from '../lib/activity';
 import { CODE_PATTERN, normalizeCode } from '../lib/groups';
 import { useHashRoute, type Route } from '../lib/route';
+import { useIsTeacher } from '../lib/lessonAccess';
 
 import { LenisProvider, scrollToTop } from '../components/LenisProvider';
 import { Header } from '../components/Header';
-import { NavTabs, NavPage } from '../components/NavTabs';
+import { SideNav, NavDrawer, type NavPage } from '../components/SideNav';
+import { CourseCatalog } from '../components/CourseCatalog';
 import { HomeView, HacksView, BonusView } from '../components/PageViews';
 import { PageHeader } from '../components/ui/PageHeader';
 
@@ -81,6 +83,8 @@ export default function HomePage() {
   const [showAIChat, setShowAIChat] = useState(false);
   const [showSolver, setShowSolver] = useState(false);
   const [showOnline, setShowOnline] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
+  const unlockAll = useIsTeacher(user?.id, currentPage === 'courses' || currentPage === 'math1');
   // Code from an invite link (?join=CODE), kept until the join screen has checked it.
   const [joinCode, setJoinCode] = useState<string>();
   // The server knows the section screens; the link-only pages (statistics, certificates) count as Activity.
@@ -224,20 +228,9 @@ export default function HomePage() {
   };
 
   const handleOpenCourse = (id: string, lessonId?: string) => {
-    navigate({ page: 'courses', course: id, lesson: lessonId });
+    navigate(id === MATH1_COURSE_ID ? { page: 'math1' } : { page: 'courses', course: id, lesson: lessonId });
     scrollToTop(!reduceMotion);
   };
-
-  // Filter courses for courses view
-  const q = searchQuery.trim().toLowerCase();
-  const filteredCourses = COURSES.filter((c) => {
-    if (!q) return true;
-    return (
-      c.title[state.lang].toLowerCase().includes(q) ||
-      c.desc[state.lang].toLowerCase().includes(q) ||
-      c.lessons.some((l) => l.title[state.lang].toLowerCase().includes(q))
-    );
-  });
 
   const selectedCourse = COURSES.find((c) => c.id === selectedCourseId);
 
@@ -272,7 +265,9 @@ export default function HomePage() {
       >
         {t('skip_to_content')}
       </a>
-      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <div className="app-shell">
+        <SideNav currentPage={currentPage} lang={state.lang} onSelectPage={goTo} />
+        <div className="app-shell__body">
         <Header
           lang={state.lang}
           theme={state.theme}
@@ -285,9 +280,8 @@ export default function HomePage() {
           onOpenSolver={() => setShowSolver(true)}
           onOpenOnline={() => setShowOnline(true)}
           onHome={() => goTo('home')}
+          onOpenMenu={() => setShowMenu(true)}
         />
-
-        <NavTabs currentPage={currentPage} lang={state.lang} onSelectPage={goTo} />
 
         <main id="main" tabIndex={-1} className="app-main container">
           <AnimatePresence mode="wait">
@@ -317,6 +311,7 @@ export default function HomePage() {
                     onSetLessonLevel={handleSetLessonLevel}
                     onOpenWhyItWorks={(id) => setWhyItWorksId(id)}
                     onBack={() => navigate({ page: 'courses' })}
+                    unlockAll={unlockAll}
                   />
                 ) : (
                   <div>
@@ -335,60 +330,12 @@ export default function HomePage() {
                           value={searchQuery}
                           onChange={(e) => setSearchQuery(e.target.value)}
                           placeholder={t('search_ph')}
-                          aria-describedby="course-search-count"
                         />
                       </div>
-                      <p id="course-search-count" className="sr-only" aria-live="polite">
-                        {filteredCourses.length}
-                      </p>
                     </div>
 
-                    {filteredCourses.length === 0 ? (
-                      <p className="empty-state">{t('search_empty')}</p>
-                    ) : (
-                      <ol className="course-list">
-                        {filteredCourses.map((c) => {
-                          const done = (state.progress[c.id] || []).filter(Boolean).length;
-                          const total = c.lessons.length;
-                          const pct = total ? Math.round((done / total) * 100) : 0;
-                          const number = COURSES.indexOf(c) + 1;
-                          const matches = q ? c.lessons.filter((l) => l.title[state.lang].toLowerCase().includes(q)) : [];
-
-                          return (
-                            <li key={c.id}>
-                              <button type="button" className="course-row" onClick={() => handleOpenCourse(c.id)}>
-                                <span className="course-row__num mono">{String(number).padStart(2, '0')}</span>
-                                <span className="course-row__main">
-                                  <span className="course-row__title">{c.title[state.lang]}</span>
-                                  <span className="course-row__desc">{c.desc[state.lang]}</span>
-                                  {matches.length > 0 && (
-                                    <span className="course-row__matches">
-                                      {matches.map((l) => (
-                                        <span key={l.id} className="chip chip--accent">
-                                          {l.title[state.lang]}
-                                        </span>
-                                      ))}
-                                    </span>
-                                  )}
-                                </span>
-                                <span className="course-row__meta">
-                                  <span className="mono">{fmt(t('course_done'), { done, total })}</span>
-                                  <span className="progress-track" aria-hidden="true">
-                                    <span className="progress-fill" style={{ display: 'block', width: `${pct}%` }} />
-                                  </span>
-                                  {done === total && total > 0 && (
-                                    <span className="course-row__done">
-                                      <Check size={14} aria-hidden="true" /> {pct}%
-                                    </span>
-                                  )}
-                                </span>
-                                <ArrowUpRight size={20} aria-hidden="true" className="course-row__arrow" />
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ol>
-                    )}
+                    <CourseCatalog lang={state.lang} progress={state.progress} query={searchQuery.trim().toLowerCase()} headingLevel={2}
+                      onOpen={handleOpenCourse} />
                   </div>
                 )}
               </motion.div>
@@ -403,6 +350,7 @@ export default function HomePage() {
                   onOpenCourse={handleOpenCourse}
                   route={route}
                   onRoute={(r: Route, replace?: boolean) => navigate({ ...r, page: 'math1' }, { replace })}
+                  unlockAll={unlockAll}
                 />
               </motion.div>
             )}
@@ -515,11 +463,13 @@ export default function HomePage() {
             </span>
           </div>
         </footer>
+        </div>
 
         <WhyItWorksModal topicId={whyItWorksId} lang={state.lang} onClose={() => setWhyItWorksId(null)} />
 
         {/* AnimatePresence lets dialogs play their exit transition before unmounting */}
         <AnimatePresence>
+          {showMenu && <NavDrawer key="menu" currentPage={currentPage} lang={state.lang} onSelectPage={goTo} onClose={() => setShowMenu(false)} />}
           {showAuth && <AuthModal key="auth" onClose={() => setShowAuth(false)} lang={state.lang} />}
           {showDashboard && (
             <DashboardModal

@@ -1,7 +1,9 @@
 import { scrollToElement } from '../LenisProvider';
 
 export function scrollToStudyTarget(target: HTMLElement, smooth: boolean) {
-  const clearance = (document.querySelector<HTMLElement>('.app-nav')?.offsetHeight ?? 0) + 12;
+  // The header stays on screen only where it replaces the side menu
+  const header = document.querySelector<HTMLElement>('.app-header');
+  const clearance = (header && getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0) + 12;
   const reader = target.closest<HTMLElement>('.m1-reader');
   if (!reader || getComputedStyle(reader).overflowY !== 'auto') {
     scrollToElement(target, smooth, -clearance);

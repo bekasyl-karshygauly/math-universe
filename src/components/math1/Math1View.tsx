@@ -2,7 +2,7 @@
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, Search } from 'lucide-react';
+import { Check, Lock, Search } from 'lucide-react';
 import { Language } from '../../lib/storage';
 import { MATH1_GLOSSARY, MATH1_LECTURES, MATH1_META, MATH1_SYLLABUS } from '../../data/math1';
 import { fmt } from '../../data/i18n-lab';
@@ -21,6 +21,8 @@ import { BoardButton } from '../whiteboard/BoardButton';
 import { useAuth } from '../../lib/auth-context';
 import { useStudyActivity } from '../../lib/activity';
 import { MATH1_COURSE_ID } from '../../data/math1/constants';
+import { firstUnfinished, isTopicOpen } from '../../lib/lessonAccess';
+import { LockedTopic } from '../LockedTopic';
 import type { LecturePart, Math1Section, Route } from '../../lib/route';
 
 type HubTab = Math1Section;
@@ -42,6 +44,8 @@ interface Math1ViewProps {
   route: Route;
   /** Puts the open section / lecture / part into the address; replace keeps it out of Back history */
   onRoute: (route: Route, replace?: boolean) => void;
+  /** Teachers may open the lectures in any order. */
+  unlockAll?: boolean;
 }
 
 function Glossary({ lang, onOpenLecture }: { lang: Language; onOpenLecture: (n: number) => void }) {
@@ -98,7 +102,7 @@ function Glossary({ lang, onOpenLecture }: { lang: Language; onOpenLecture: (n: 
   );
 }
 
-export function Math1View({ lang, progress, onToggleProgress, onOpenCourse, route, onRoute }: Math1ViewProps) {
+export function Math1View({ lang, progress, onToggleProgress, onOpenCourse, route, onRoute, unlockAll = false }: Math1ViewProps) {
   const t = useT(lang);
   const reduceMotion = useReduceMotion();
   const section = route.section ?? 'lectures';
@@ -118,7 +122,9 @@ export function Math1View({ lang, progress, onToggleProgress, onOpenCourse, rout
   const total = MATH1_LECTURES.length;
   const lecture = MATH1_LECTURES[open];
   const { user } = useAuth();
-  useStudyActivity(user?.id, MATH1_COURSE_ID, tab === 'lectures' ? open : null);
+  const isOpen = (idx: number) => unlockAll || isTopicOpen(progress, idx);
+  const locked = !isOpen(open);
+  useStudyActivity(user?.id, MATH1_COURSE_ID, tab === 'lectures' && !locked ? open : null);
 
   // Back / Forward or an edited address: show that section and lecture; the address always names the open lecture
   useEffect(() => {
@@ -207,6 +213,7 @@ export function Math1View({ lang, progress, onToggleProgress, onOpenCourse, rout
                         type="button"
                         className="lesson-outline__item"
                         aria-current={idx === open ? 'true' : undefined}
+                        disabled={!isOpen(idx)}
                         onClick={() => openLecture(idx)}
                       >
                         <span className="lesson-outline__num mono">
@@ -229,13 +236,24 @@ export function Math1View({ lang, progress, onToggleProgress, onOpenCourse, rout
                             <span className="sr-only">{t('lesson_done_state')}</span>
                           </span>
                         )}
+                        {!isOpen(idx) && (
+                          <span className="m1-outline__status">
+                            <Lock size={13} aria-hidden="true" />
+                            <span className="sr-only">{t('lock_state')}</span>
+                          </span>
+                        )}
                       </button>
                     </li>
                   );
                 })}
               </ol>
+              {!unlockAll && done < total && <p className="field-help lesson-outline__hint">{t('lock_hint')}</p>}
             </nav>
             <div className="m1-reader m1-scroll-pane" role="region" aria-label={lecture.title[lang]} tabIndex={0}>
+              {locked ? (
+                <LockedTopic lang={lang} current={MATH1_LECTURES[firstUnfinished(progress, total)].title[lang]}
+                  onOpenCurrent={() => openLecture(firstUnfinished(progress, total), true)} />
+              ) : (
               <LectureView
                 key={lecture.id}
                 lecture={lecture}
@@ -249,8 +267,9 @@ export function Math1View({ lang, progress, onToggleProgress, onOpenCourse, rout
                 isDone={!!progress[open]}
                 onToggleDone={() => onToggleProgress(open)}
                 onOpenRelated={onOpenCourse}
-                onNext={open + 1 < MATH1_LECTURES.length ? () => openLecture(open + 1, true) : undefined}
+                onNext={open + 1 < MATH1_LECTURES.length && isOpen(open + 1) ? () => openLecture(open + 1, true) : undefined}
               />
+              )}
             </div>
           </div>
         )}
