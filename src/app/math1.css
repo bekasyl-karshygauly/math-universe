@@ -191,39 +191,6 @@
   border-top: 1px solid var(--border);
 }
 
-/* Promo on the home page */
-.m1-promo {
-  display: grid;
-  gap: 10px;
-  width: 100%;
-  text-align: left;
-  border-left: 3px solid var(--primary);
-  transition: border-color var(--transition-fast);
-}
-
-.m1-promo:hover {
-  border-color: var(--text-primary);
-  border-left-color: var(--primary);
-}
-
-.m1-promo__title {
-  font-family: var(--font-display);
-  font-size: clamp(24px, 3vw, 34px);
-  line-height: 1.15;
-  color: var(--text-primary);
-}
-
-.m1-promo__desc {
-  max-width: 62ch;
-  color: var(--text-secondary);
-  line-height: 1.6;
-}
-
-.m1-promo__cta {
-  justify-self: start;
-  margin-top: 6px;
-}
-
 .m1-study-grid .lesson-outline__item,
 .m1-study-grid .lesson-outline__item[aria-current="true"] {
   grid-template-columns: 26px minmax(0, 1fr) 14px;

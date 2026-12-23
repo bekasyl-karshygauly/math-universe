@@ -33,9 +33,6 @@ export const M1_I18N: Record<Language, Record<string, string>> = {
     m1_tab_variant: 'СРС: мой вариант',
     m1_tab_trainer: 'Тренажёр',
     m1_tab_glossary: 'Словарь терминов',
-    m1_home_title: 'Новое: университетский курс «Математика 1»',
-    m1_home_desc: 'Лекции на казахском, русском и английском, интерактивные разборы, проверка вариантов СРС и бесконечный тренажёр.',
-    m1_home_cta: 'Открыть курс',
 
     m1_lecture_n: 'Лекция {n}',
     m1_lecture_short: 'Лекция',
@@ -159,9 +156,6 @@ export const M1_I18N: Record<Language, Record<string, string>> = {
     m1_tab_variant: 'СӨЖ: менің нұсқам',
     m1_tab_trainer: 'Жаттықтырғыш',
     m1_tab_glossary: 'Терминдер сөздігі',
-    m1_home_title: 'Жаңа: «Математика 1» университет курсы',
-    m1_home_desc: 'Қазақ, орыс және ағылшын тілдеріндегі дәрістер, интерактивті талдаулар, СӨЖ нұсқаларын тексеру және шексіз жаттықтырғыш.',
-    m1_home_cta: 'Курсты ашу',
 
     m1_lecture_n: 'Дәріс {n}',
     m1_lecture_short: 'Дәріс',
@@ -285,9 +279,6 @@ export const M1_I18N: Record<Language, Record<string, string>> = {
     m1_tab_variant: 'Homework: my variant',
     m1_tab_trainer: 'Trainer',
     m1_tab_glossary: 'Glossary',
-    m1_home_title: 'New: university course “Mathematics 1”',
-    m1_home_desc: 'Lectures in Kazakh, Russian and English, interactive walkthroughs, homework variant checking and an endless trainer.',
-    m1_home_cta: 'Open the course',
 
     m1_lecture_n: 'Lecture {n}',
     m1_lecture_short: 'Lecture',

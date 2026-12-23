@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import type { NavPage } from '../components/NavTabs';
+import type { NavPage } from '../components/SideNav';
 
 /**
  * Hash routes: every screen has its own address, the browser Back button works

@@ -6,8 +6,7 @@ import { useReduceMotion } from '../lib/motionPref';
 import { ArrowUpRight } from 'lucide-react';
 import { HACKS } from '../data/hacks';
 import { BONUS } from '../data/bonus';
-import { COURSES } from '../data/courses';
-import { MATH1_LECTURE_COUNT } from '../data/math1/constants';
+import { CATALOG_COURSES } from '../data/catalog';
 import { KaTeXMath } from './KaTeXMath';
 import { LabExperiment } from './LabExperiment';
 import { PageHeader } from './ui/PageHeader';
@@ -15,7 +14,9 @@ import { Reveal } from './ui/Reveal';
 import { Language } from '../lib/storage';
 import { I18N } from '../data/i18n';
 import { fmt } from '../data/i18n-lab';
-import { NavPage } from './NavTabs';
+import type { NavPage } from './SideNav';
+import { CourseCatalog } from './CourseCatalog';
+import { firstUnfinished } from '../lib/lessonAccess';
 import { playSmoothSound, playDynamicSound } from '../lib/sound';
 
 interface SharedProps { lang: Language; }
@@ -50,13 +51,13 @@ interface HomeViewProps extends SharedProps {
 export function HomeView({ lang, progress, quizBest, onOpenCourse, onNav }: HomeViewProps) {
   const t = (k: string) => I18N[lang][k] || k;
   const viewMotion = useViewMotion();
-  const totalLessons = COURSES.reduce((a, c) => a + c.lessons.length, 0) + MATH1_LECTURE_COUNT;
+  const totalLessons = CATALOG_COURSES.reduce((a, c) => a + c.total, 0);
   const completedLessons = Object.values(progress).reduce((a, arr) => a + (arr ? arr.filter(Boolean).length : 0), 0);
   const hasProgress = completedLessons > 0;
 
   // "Continue" opens the first course that still has unread lessons
-  const nextCourse = COURSES.find((c) => c.lessons.some((_, i) => !progress[c.id]?.[i])) ?? COURSES[0];
-  const ctaCourse = hasProgress ? nextCourse : COURSES[0];
+  const nextCourse = CATALOG_COURSES.find((c) => firstUnfinished(progress[c.id] ?? [], c.total) < c.total) ?? CATALOG_COURSES[0];
+  const ctaCourse = hasProgress ? nextCourse : CATALOG_COURSES[0];
 
   const levels = [1, 2, 3].map((n) => ({ n, title: t(`level_${n}`), desc: t(`level_${n}_desc`) }));
 
@@ -137,30 +138,6 @@ export function HomeView({ lang, progress, quizBest, onOpenCourse, onNav }: Home
         </motion.div>
       </section>
 
-      {/* University course «Математика 1» */}
-      <section className="home-section" aria-labelledby="home-math1-title">
-        <Reveal>
-          <button
-            type="button"
-            className="panel panel--instrument m1-promo"
-            onClick={() => {
-              playSmoothSound();
-              onNav('math1');
-            }}
-          >
-            <span className="eyebrow">{t('m1_eyebrow')}</span>
-            <span id="home-math1-title" className="m1-promo__title">
-              {t('m1_home_title')}
-            </span>
-            <span className="m1-promo__desc">{t('m1_home_desc')}</span>
-            <span className="rule-link m1-promo__cta">
-              <span>{t('m1_home_cta')}</span>
-              <ArrowUpRight size={18} aria-hidden="true" className="rule-link__arrow" />
-            </span>
-          </button>
-        </Reveal>
-      </section>
-
       {/* Depth levels */}
       <section className="home-section" aria-labelledby="home-depth-title">
         <Reveal>
@@ -191,38 +168,10 @@ export function HomeView({ lang, progress, quizBest, onOpenCourse, onNav }: Home
             {t('home_courses')}
           </h2>
         </Reveal>
-        <ol className="course-list">
-          {COURSES.map((c, i) => {
-            const done = (progress[c.id] || []).filter(Boolean).length;
-            const total = c.lessons.length;
-            const cp = total ? Math.round((done / total) * 100) : 0;
-            return (
-              <Reveal as="li" index={i} key={c.id}>
-                <button
-                  type="button"
-                  className="course-row"
-                  onClick={() => {
-                    playSmoothSound();
-                    onOpenCourse(c.id);
-                  }}
-                >
-                  <span className="course-row__num mono">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="course-row__main">
-                    <span className="course-row__title">{c.title[lang]}</span>
-                    <span className="course-row__desc">{c.desc[lang]}</span>
-                  </span>
-                  <span className="course-row__meta">
-                    <span className="mono">{fmt(t('course_done'), { done, total })}</span>
-                    <span className="progress-track" aria-hidden="true">
-                      <span className="progress-fill" style={{ display: 'block', width: `${cp}%` }} />
-                    </span>
-                  </span>
-                  <ArrowUpRight size={20} aria-hidden="true" className="course-row__arrow" />
-                </button>
-              </Reveal>
-            );
-          })}
-        </ol>
+        <CourseCatalog lang={lang} progress={progress} animated onOpen={(id) => {
+          playSmoothSound();
+          onOpenCourse(id);
+        }} />
       </section>
 
       {/* Tools */}

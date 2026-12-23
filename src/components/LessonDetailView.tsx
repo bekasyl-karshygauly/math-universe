@@ -3,9 +3,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useReduceMotion } from '../lib/motionPref';
-import { ArrowLeft, Check, Lightbulb, ArrowDown } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Lightbulb, ArrowDown, Lock } from 'lucide-react';
 import { Course, Lesson } from '../data/courses';
-import { COURSES } from '../data/courses';
+import { courseNumber } from '../data/catalog';
 import { Language } from '../lib/storage';
 import { I18N } from '../data/i18n';
 import { fmt } from '../data/i18n-lab';
@@ -18,6 +18,8 @@ import { scrollToElement } from './LenisProvider';
 import { playSmoothSound, playDynamicSound, playSuccessSound, playModalOpenSound } from '../lib/sound';
 import { useAuth } from '../lib/auth-context';
 import { useStudyActivity } from '../lib/activity';
+import { firstUnfinished, isTopicOpen } from '../lib/lessonAccess';
+import { LockedTopic } from './LockedTopic';
 
 interface LessonDetailViewProps {
   /** Lesson from the address (#/courses/<course>/<lesson>); unknown or missing opens the first unread one */
@@ -32,6 +34,8 @@ interface LessonDetailViewProps {
   onSetLessonLevel: (lessonId: string, level: 1 | 2 | 3) => void;
   onOpenWhyItWorks: (whyItWorksId: string) => void;
   onBack: () => void;
+  /** Teachers may open the lessons in any order. */
+  unlockAll?: boolean;
 }
 
 // Interactive diagrams embedded in specific lessons from level 2 on
@@ -52,6 +56,7 @@ export function LessonDetailView({
   onSetLessonLevel,
   onOpenWhyItWorks,
   onBack,
+  unlockAll = false,
 }: LessonDetailViewProps) {
   const t = (k: string) => I18N[lang][k] || k;
   const reduceMotion = useReduceMotion();
@@ -73,11 +78,12 @@ export function LessonDetailView({
   }, [lessonId]); // eslint-disable-line react-hooks/exhaustive-deps
   const contentRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
-  useStudyActivity(user?.id, course.id, openIndex);
+  const isOpen = (idx: number) => unlockAll || isTopicOpen(progress, idx);
+  const locked = !isOpen(openIndex);
+  useStudyActivity(user?.id, course.id, locked ? null : openIndex);
 
   const done = course.lessons.filter((_, i) => progress[i]).length;
   const total = course.lessons.length;
-  const courseNumber = COURSES.findIndex((c) => c.id === course.id) + 1;
 
   const lesson: Lesson = course.lessons[openIndex];
   const isDone = progress[openIndex] || false;
@@ -85,12 +91,12 @@ export function LessonDetailView({
   const tier = currentLevel === 1 ? lesson.level1 : currentLevel === 2 ? lesson.level2 : lesson.level3;
   const demo = DEMOS[lesson.id];
 
-  const selectLesson = (idx: number) => {
+  const selectLesson = (idx: number, scroll = false) => {
     playSmoothSound();
     setOpenIndex(idx);
     if (idx !== openIndex) onSelectLesson(course.lessons[idx].id);
     // On narrow screens the outline sits above the text: bring the lesson into view
-    if (window.matchMedia('(max-width: 860px)').matches) {
+    if (scroll || window.matchMedia('(max-width: 860px)').matches) {
       if (contentRef.current) scrollToElement(contentRef.current, !reduceMotion);
     }
   };
@@ -112,7 +118,7 @@ export function LessonDetailView({
           {t('nav_courses')}
         </button>
         <p className="eyebrow eyebrow--muted">
-          {t('courses_eyebrow')} · {String(courseNumber).padStart(2, '0')}
+          {t('courses_eyebrow')} · {courseNumber(course.id)}
         </p>
         <h1 className="page-header__title">{course.title[lang]}</h1>
         <p className="lead">{course.desc[lang]}</p>
@@ -135,10 +141,11 @@ export function LessonDetailView({
                     type="button"
                     className="lesson-outline__item"
                     aria-current={idx === openIndex ? 'true' : undefined}
+                    disabled={!isOpen(idx)}
                     onClick={() => selectLesson(idx)}
                   >
                     <span className="lesson-outline__num mono" aria-hidden="true">
-                      {read ? <Check size={14} /> : String(idx + 1).padStart(2, '0')}
+                      {read ? <Check size={14} /> : isOpen(idx) ? String(idx + 1).padStart(2, '0') : <Lock size={13} />}
                     </span>
                     <span className="lesson-outline__title">{l.title[lang]}</span>
                     {idx === openIndex && (
@@ -150,13 +157,21 @@ export function LessonDetailView({
                       />
                     )}
                     {read && <span className="sr-only">{t('lesson_done_state')}</span>}
+                    {!isOpen(idx) && <span className="sr-only">{t('lock_state')}</span>}
                   </button>
                 </li>
               );
             })}
           </ol>
+          {!unlockAll && done < total && <p className="field-help lesson-outline__hint">{t('lock_hint')}</p>}
         </nav>
 
+        {locked ? (
+          <div ref={contentRef} className="lesson">
+            <LockedTopic lang={lang} current={course.lessons[firstUnfinished(progress, total)].title[lang]}
+              onOpenCurrent={() => selectLesson(firstUnfinished(progress, total))} />
+          </div>
+        ) : (
         <article ref={contentRef} className="lesson" aria-labelledby={`lesson-${lesson.id}-title`}>
           <p className="eyebrow eyebrow--muted">
             {String(openIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
@@ -234,6 +249,13 @@ export function LessonDetailView({
               {isDone ? t('lesson_done_state') : t('mark_read')}
             </button>
 
+            {isDone && openIndex + 1 < total && isOpen(openIndex + 1) && (
+              <button type="button" className="btn btn--primary" onClick={() => selectLesson(openIndex + 1, true)}>
+                {t('lesson_next')}
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            )}
+
             {currentLevel < 3 && (
               <button
                 type="button"
@@ -263,6 +285,7 @@ export function LessonDetailView({
             )}
           </div>
         </article>
+        )}
       </div>
     </div>
   );

@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Moon, Sun, Volume2, VolumeX, SlidersHorizontal, Trash2, Sigma, MessageSquareText } from 'lucide-react';
+import { Moon, Sun, Volume2, VolumeX, SlidersHorizontal, Trash2, Sigma, MessageSquareText, Menu } from 'lucide-react';
 import { Language, Theme } from '../lib/storage';
 import { I18N } from '../data/i18n';
 import { isSoundEnabled, setSoundEnabled, playClickSound } from '../lib/sound';
+import { Brand } from './Brand';
 import { UserHUD } from './UserHUD';
 import { OnlineBadge } from './activity/OnlineBadge';
 import { MotionPref, getMotionPref, setMotionPref } from '../lib/motionPref';
@@ -21,6 +22,8 @@ interface HeaderProps {
   onOpenSolver: () => void;
   onOpenOnline: () => void;
   onHome: () => void;
+  /** Opens the section menu on phones and tablets. */
+  onOpenMenu: () => void;
 }
 
 const LANGS: { id: Language; label: string }[] = [
@@ -61,7 +64,7 @@ function LangSwitch({ lang, onSetLang, label }: { lang: Language; onSetLang: (l:
   );
 }
 
-export function Header({ lang, theme, onSetLang, onToggleTheme, onReset, onOpenAuth, onOpenProfile, onOpenAIChat, onOpenSolver, onOpenOnline, onHome }: HeaderProps) {
+export function Header({ lang, theme, onSetLang, onToggleTheme, onReset, onOpenAuth, onOpenProfile, onOpenAIChat, onOpenSolver, onOpenOnline, onHome, onOpenMenu }: HeaderProps) {
   const t = (k: string) => I18N[lang][k] || k;
   const sound = useSound();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -103,16 +106,13 @@ export function Header({ lang, theme, onSetLang, onToggleTheme, onReset, onOpenA
   return (
     <header className="app-header">
       <div className="container app-header__row">
-        <button type="button" className="brand" onClick={onHome} aria-label="Math Universe">
-          <span className="brand__mark" aria-hidden="true">
-            m<span>u</span>
-          </span>
-          <span className="brand__name" aria-hidden="true">
-            Math Universe
-            <br />
-            {t('brand_sub')}
-          </span>
-        </button>
+        {/* On wide screens the brand and the sections are in the side menu */}
+        <div className="app-header__start">
+          <button type="button" className="icon-btn" onClick={onOpenMenu} aria-haspopup="dialog" aria-label={t('nav_open')} title={t('nav_open')}>
+            <Menu size={22} aria-hidden="true" />
+          </button>
+          <Brand lang={lang} onHome={onHome} />
+        </div>
 
         <div className="app-header__actions">
           <OnlineBadge lang={lang} onOpen={onOpenOnline} />

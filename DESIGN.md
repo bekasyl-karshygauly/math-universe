@@ -229,6 +229,23 @@ tweens and Three.js all read it. "System" follows `prefers-reduced-motion`.
 - Points: filled series color with a `--surface` outline.
 - 3D scenes use the theme background and the same series colors.
 
+## Navigation and topic order
+
+From 1100 px the sections are in a menu down the left side (`SideNav`, 236 px,
+folds to 66 px with icons; the choice is remembered in the browser). Below
+that width the header stays on top and its menu button opens the same list as
+a drawer (`NavDrawer`), which behaves like a dialog: Escape, focus trap,
+focus return. Statistics and the certificate check stay in the footer.
+
+Courses are listed in two groups from `src/data/catalog.ts`: elementary
+mathematics (Basics, Algebra) and higher mathematics (Mathematics 1 and the
+other sections). Course ids do not depend on the grouping.
+
+Topics inside a course open in order: finished ones and the first unfinished
+one. Locked topics are disabled in the outline with a lock icon; a direct link
+or a search result shows which topic to finish first. Courses do not lock each
+other, and teacher accounts can open any topic.
+
 ## Coverage
 
 Checked in the browser (2026-11-02): no horizontal overflow at 360 / 390 / 720 / 768 /
@@ -236,9 +253,9 @@ Checked in the browser (2026-11-02): no horizontal overflow at 360 / 390 / 720 /
 
 | Screen | Components | Implemented | Verified | Open issues |
 |---|---|---|---|---|
-| Shell | Header, NavTabs, UserHUD, settings popover, footer, toast | yes | desktop + mobile, Escape/focus | — |
+| Shell | SideNav, NavDrawer, Header, UserHUD, settings popover, footer, toast | yes | desktop + mobile, Escape/focus | — |
 | Home | HomeView, LabExperiment (y = ax², a ∈ [−2, 2]) | yes | desktop + mobile, both themes | — |
-| Catalog | page.tsx course list, search with lesson matches, empty state | yes | search, empty state | — |
+| Catalog | CourseCatalog (elementary / higher), search with lesson matches, empty state | yes | search, empty state | — |
 | Lessons | LessonDetailView (outline + lesson), levels, demos, why-it-works | yes | level change, completion, JSXGraph | — |
 | Calculators | CalculatorsView (8 tabs), LaTeXPlayground, UnitCircleVisualizer | yes | all results match baseline | tool copy is Russian-only (pre-existing) |
 | Graphs | PlotterView 2D (canvas, DPR, resize), JSXGraph, 3D, sandbox | yes | all four modes render | — |
