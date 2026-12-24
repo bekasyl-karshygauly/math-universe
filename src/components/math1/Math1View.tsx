@@ -38,7 +38,8 @@ function focusLecture(panel: HTMLElement | null, smooth: boolean) {
 interface Math1ViewProps {
   lang: Language;
   progress: boolean[];
-  onToggleProgress: (lectureIndex: number) => void;
+  /** Saves a finished lecture test; resolves to whether it is passed, rejects when it was not saved. */
+  onSubmitTest: (lectureIndex: number, answers: number[], passedHere: boolean) => Promise<boolean>;
   onOpenCourse: (courseId: string, lessonId: string) => void;
   /** Section, lecture (1-based) and lecture part from the address */
   route: Route;
@@ -102,7 +103,7 @@ function Glossary({ lang, onOpenLecture }: { lang: Language; onOpenLecture: (n: 
   );
 }
 
-export function Math1View({ lang, progress, onToggleProgress, onOpenCourse, route, onRoute, unlockAll = false }: Math1ViewProps) {
+export function Math1View({ lang, progress, onSubmitTest, onOpenCourse, route, onRoute, unlockAll = false }: Math1ViewProps) {
   const t = useT(lang);
   const reduceMotion = useReduceMotion();
   const section = route.section ?? 'lectures';
@@ -265,7 +266,8 @@ export function Math1View({ lang, progress, onToggleProgress, onOpenCourse, rout
                 }}
                 lang={lang}
                 isDone={!!progress[open]}
-                onToggleDone={() => onToggleProgress(open)}
+                signedIn={!!user}
+                onSubmitTest={(answers, passedHere) => onSubmitTest(open, answers, passedHere)}
                 onOpenRelated={onOpenCourse}
                 onNext={open + 1 < MATH1_LECTURES.length && isOpen(open + 1) ? () => openLecture(open + 1, true) : undefined}
               />

@@ -109,6 +109,24 @@ export async function setLessonProgress(courseId: string, lessonIndex: number, c
   return data;
 }
 
+export interface LessonTestResult {
+  score: number;
+  total: number;
+  passed: boolean;
+  profile: Profile;
+}
+
+/** Sends the answers of a lecture test; the server grades them and finishes the lecture when the test is passed. */
+export async function submitLessonTest(courseId: string, lessonIndex: number, answers: number[]): Promise<LessonTestResult> {
+  const { data, error } = await supabase.rpc('submit_lesson_test', {
+    p_course: courseId,
+    p_lesson: lessonIndex,
+    p_answers: answers,
+  });
+  if (error) throw error;
+  return data;
+}
+
 /** Stores a quiz result and grants XP for correct answers. Returns the updated profile. */
 export async function recordQuizAttempt(topic: string, score: number, total: number, timeSpent: number): Promise<Profile | null> {
   const { data, error } = await supabase.rpc('record_quiz_attempt', {
@@ -139,6 +157,8 @@ export async function getQuizAttempts(userId: string): Promise<QuizAttempt[]> {
 }
 
 export async function getLessonProgress(userId: string): Promise<LessonProgress[]> {
-  const { data } = await supabase.from('lesson_progress').select('*').eq('user_id', userId);
+  const { data, error } = await supabase.from('lesson_progress').select('*').eq('user_id', userId);
+  // "No rows" must differ from "no answer": the caller drops lectures the server does not know.
+  if (error) throw error;
   return data || [];
 }

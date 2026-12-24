@@ -29,6 +29,7 @@ const ERROR_KEYS: Record<CertificateError, string> = {
   'invalid course': 'cert_err_course',
   'invalid name': 'cert_err_name',
   'course not finished': 'cert_err_unfinished',
+  'test not passed': 'cert_err_test',
 };
 
 const PRINT_CLASS = 'mu-print-certificate';
@@ -131,7 +132,8 @@ function CourseList({ lang, data, onOpen, onIssued }: {
       <ul className={styles.courses}>
         {courses.map(course => {
           const issued = data.certificates.find(item => item.course_id === course.course_id);
-          const finished = course.done >= course.total;
+          const quizLeft = course.quiz && !course.quiz.passed ? course.quiz : null;
+          const finished = course.done >= course.total && !quizLeft;
           const name = courseTitle(lang, course.course_id) ?? course.course_id;
           return (
             <li key={course.course_id} className={styles.course}>
@@ -162,7 +164,16 @@ function CourseList({ lang, data, onOpen, onIssued }: {
                   </div>
                 )
               ) : (
-                <p className="field-help">{fmt(t.cert_left, { n: course.total - course.done })}</p>
+                <>
+                  {course.done < course.total && <p className="field-help">{fmt(t.cert_left, { n: course.total - course.done })}</p>}
+                  {quizLeft && (
+                    <p className="field-help">
+                      {fmt(t.cert_quiz_left, { course: name })}{' '}
+                      {quizLeft.best !== null && <>{fmt(t.cert_quiz_best, { n: quizLeft.best })} </>}
+                      <a className="text-link" href="#/quiz">{t.cert_quiz_open}</a>
+                    </p>
+                  )}
+                </>
               )}
             </li>
           );

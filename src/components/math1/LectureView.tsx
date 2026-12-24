@@ -3,7 +3,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, ArrowRight, BookOpen, CirclePlay } from 'lucide-react';
 import { Language } from '../../lib/storage';
-import { Block, Example, Lecture, MATH1_SYLLABUS } from '../../data/math1';
+import { Block, Example, Lecture, MATH1_SYLLABUS, passScore } from '../../data/math1';
 import { MATH1_VIDEOS } from '../../data/math1/videos';
 import { COURSES } from '../../data/courses';
 import { fmt } from '../../data/i18n-lab';
@@ -165,12 +165,14 @@ interface LectureViewProps {
   onPartChange?: (part: Tab) => void;
   lang: Language;
   isDone: boolean;
-  onToggleDone: () => void;
+  signedIn: boolean;
+  /** Saves the finished test; resolves to whether it is passed, rejects when it was not saved. */
+  onSubmitTest: (answers: number[], passedHere: boolean) => Promise<boolean>;
   onOpenRelated: (courseId: string, lessonId: string) => void;
   onNext?: () => void;
 }
 
-export function LectureView({ lecture, jump, part, onPartChange, lang, isDone, onToggleDone, onOpenRelated, onNext }: LectureViewProps) {
+export function LectureView({ lecture, jump, part, onPartChange, lang, isDone, signedIn, onSubmitTest, onOpenRelated, onNext }: LectureViewProps) {
   const t = useT(lang);
   const [tab, setTab] = useState<Tab>('theory');
   const [videoOpened, setVideoOpened] = useState(false);
@@ -181,6 +183,9 @@ export function LectureView({ lecture, jump, part, onPartChange, lang, isDone, o
   const reduce = useReduceMotion();
   const startHeading = useRef<HTMLHeadingElement>(null);
   const focusStart = useRef(false);
+  const [attempt, setAttempt] = useState<{ answers: number[]; score: number; status: 'saving' | 'passed' | 'failed' | 'error' }>();
+  const testTotal = lecture.test.length;
+  const testNeed = passScore(testTotal);
   const canOpenQuiz = quizUnlocked || isDone;
   const videos = MATH1_VIDEOS[lecture.number];
   const tabs: { id: Tab; label: string }[] = [{ id: 'theory', label: t('m1_tab_theory') }];
@@ -206,6 +211,18 @@ export function LectureView({ lecture, jump, part, onPartChange, lang, isDone, o
     if (next !== tab) selectTab(next);
     if (part === 'video' && !videos) onPartChange?.('theory');
   }, [part]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function saveTest(answers: number[], score: number) {
+    setAttempt({ answers, score, status: 'saving' });
+    try {
+      const passed = await onSubmitTest(answers, score >= testNeed);
+      if (passed) playSuccessSound();
+      setAttempt({ answers, score, status: passed ? 'passed' : 'failed' });
+    } catch (err) {
+      console.error('submit_lesson_test failed:', err);
+      setAttempt({ answers, score, status: 'error' });
+    }
+  }
 
   function goTo(next: 'video' | 'practice' | 'check') {
     focusStart.current = true;
@@ -389,16 +406,29 @@ export function LectureView({ lecture, jump, part, onPartChange, lang, isDone, o
         {canOpenQuiz && (
           <div className="m1-check" hidden={tab !== 'check'}>
             <h3 ref={tab === 'check' ? startHeading : undefined} tabIndex={-1} className="m1-h">{t('m1_test')}</h3>
+            <p className="field-help">{fmt(t('m1_test_rule'), { need: testNeed, total: testTotal })}</p>
             <StudyQuiz id={lecture.id} questions={lecture.test} label={t('m1_test')} lang={lang}
+              onFinish={(answers, score) => void saveTest(answers, score)}
+              onRetry={() => setAttempt(undefined)}
+              resultNote={attempt && (
+                <div aria-live="polite">
+                  {attempt.status === 'saving' && <p className="field-help">{t('m1_test_saving')}</p>}
+                  {attempt.status === 'passed' && <p className="status status--success">{t('m1_test_passed')}</p>}
+                  {attempt.status === 'failed' && (
+                    <p className="status status--warning">
+                      {fmt(t(isDone ? 'm1_test_failed_done' : 'm1_test_failed'), { need: testNeed, total: testTotal })}
+                    </p>
+                  )}
+                  {attempt.status === 'error' && <p className="status status--danger">{t('m1_test_error')}</p>}
+                  {attempt.status === 'passed' && !signedIn && <p className="field-help">{t('m1_test_guest')}</p>}
+                </div>
+              )}
               resultActions={(
                 <>
-                  {isDone ? (
-                    <span className="chip"><Check size={15} aria-hidden="true" /> {t('lesson_done_state')}</span>
-                  ) : (
-                    <button type="button" className="btn btn--primary" onClick={() => {
-                      playSuccessSound();
-                      onToggleDone();
-                    }}>{t('m1_mark_complete')}</button>
+                  {attempt?.status === 'error' && (
+                    <button type="button" className="btn btn--primary" onClick={() => void saveTest(attempt.answers, attempt.score)}>
+                      {t('m1_test_save_again')}
+                    </button>
                   )}
                   {onNext && (
                     <button type="button" className="btn btn--secondary" onClick={onNext}>
@@ -413,9 +443,7 @@ export function LectureView({ lecture, jump, part, onPartChange, lang, isDone, o
 
       <div className="lesson__actions">
         {isDone && tab !== 'check' && (
-          <button type="button" className="btn btn--secondary" aria-pressed="true" onClick={onToggleDone}>
-            <Check size={15} aria-hidden="true" /> {t('lesson_done_state')}
-          </button>
+          <span className="chip"><Check size={15} aria-hidden="true" /> {t('lesson_done_state')}</span>
         )}
         {isDone && tab !== 'check' && onNext && (
           <button type="button" className="btn btn--secondary" onClick={onNext}>
