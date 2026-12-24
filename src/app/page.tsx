@@ -15,7 +15,7 @@ import { useActivityTracker } from '../lib/activity';
 import { CODE_PATTERN, normalizeCode } from '../lib/groups';
 import { useHashRoute, type Route } from '../lib/route';
 import { useIsTeacher } from '../lib/lessonAccess';
-import { rememberGuestTest, saveGuestTests } from '../lib/guestTests';
+import { clearGuestTests, rememberGuestTest } from '../lib/guestTests';
 
 import { LenisProvider, scrollToTop } from '../components/LenisProvider';
 import { Header } from '../components/Header';
@@ -183,7 +183,7 @@ export default function HomePage() {
     };
     setState(resetState);
     saveStoredState(resetState);
-    saveGuestTests([]);
+    clearGuestTests();
     showToast(t('t_reset'));
   };
 
@@ -218,7 +218,7 @@ export default function HomePage() {
   const handleLectureTest = async (lectureIndex: number, answers: number[], passedHere: boolean) => {
     let passed = passedHere;
     if (user) passed = await submitLectureTest(lectureIndex, answers);
-    else rememberGuestTest(lectureIndex, answers);
+    else rememberGuestTest(lectureIndex, answers, passedHere);
     if (passed && !state.progress[MATH1_COURSE_ID]?.[lectureIndex]) markLesson(MATH1_COURSE_ID, lectureIndex, true);
     return passed;
   };

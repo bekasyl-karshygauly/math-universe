@@ -184,6 +184,8 @@ export function LectureView({ lecture, jump, part, onPartChange, lang, isDone, s
   const startHeading = useRef<HTMLHeadingElement>(null);
   const focusStart = useRef(false);
   const [attempt, setAttempt] = useState<{ answers: number[]; score: number; status: 'saving' | 'passed' | 'failed' | 'error' }>();
+  // Number of the attempt on screen: a slow save of an earlier one must not replace its result
+  const attemptNumber = useRef(0);
   const testTotal = lecture.test.length;
   const testNeed = passScore(testTotal);
   const canOpenQuiz = quizUnlocked || isDone;
@@ -213,13 +215,16 @@ export function LectureView({ lecture, jump, part, onPartChange, lang, isDone, s
   }, [part]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function saveTest(answers: number[], score: number) {
+    const number = ++attemptNumber.current;
     setAttempt({ answers, score, status: 'saving' });
     try {
       const passed = await onSubmitTest(answers, score >= testNeed);
+      if (number !== attemptNumber.current) return;
       if (passed) playSuccessSound();
       setAttempt({ answers, score, status: passed ? 'passed' : 'failed' });
     } catch (err) {
       console.error('submit_lesson_test failed:', err);
+      if (number !== attemptNumber.current) return;
       setAttempt({ answers, score, status: 'error' });
     }
   }
@@ -409,7 +414,10 @@ export function LectureView({ lecture, jump, part, onPartChange, lang, isDone, s
             <p className="field-help">{fmt(t('m1_test_rule'), { need: testNeed, total: testTotal })}</p>
             <StudyQuiz id={lecture.id} questions={lecture.test} label={t('m1_test')} lang={lang}
               onFinish={(answers, score) => void saveTest(answers, score)}
-              onRetry={() => setAttempt(undefined)}
+              onRetry={() => {
+                attemptNumber.current++;
+                setAttempt(undefined);
+              }}
               resultNote={attempt && (
                 <div aria-live="polite">
                   {attempt.status === 'saving' && <p className="field-help">{t('m1_test_saving')}</p>}

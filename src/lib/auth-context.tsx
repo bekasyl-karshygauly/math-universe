@@ -13,7 +13,7 @@ import {
   submitLessonTest,
   checkAchievements,
 } from './supabase';
-import { guestTests, saveGuestTests } from './guestTests';
+import { forgetGuestTest, guestTests } from './guestTests';
 import { COURSES } from '../data/courses';
 import { MATH1_COURSE_ID, MATH1_LECTURE_COUNT } from '../data/math1/constants';
 
@@ -160,9 +160,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       let p: Profile | null = null;
 
       // Tests taken before signing in, oldest first; each leaves the browser once the server has it
-      const pending = guestTests();
-      while (pending.length > 0) {
-        const { lecture, answers } = pending[0];
+      const sent = new Set<string>();
+      for (;;) {
+        // Read again every time: another tab may have added a test meanwhile
+        const next = guestTests().find((test) => !sent.has(test.id));
+        if (!next) break;
+        const { id, lecture, answers } = next;
         try {
           const result = await submitLessonTest(MATH1_COURSE_ID, lecture, answers);
           p = result.profile;
@@ -171,8 +174,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // The server refused the answers (e.g. the test has changed since): sending them again cannot help
           if ((err as { code?: string } | null)?.code !== '22023') throw err;
         }
-        pending.shift();
-        saveGuestTests(pending);
+        sent.add(id);
+        forgetGuestTest(id);
       }
 
       const merged: Record<string, boolean[]> = {};
