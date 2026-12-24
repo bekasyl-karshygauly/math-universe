@@ -39,12 +39,13 @@ export interface Certificate {
 export interface MyCertificates {
   username: string | null;
   certificates: Certificate[];
-  progress: { course_id: string; total: number; done: number }[];
+  /** quiz: best result on the course topic, percent; null for courses whose lessons have their own tests. */
+  progress: { course_id: string; total: number; done: number; quiz: { best: number | null; passed: boolean } | null }[];
 }
 
-export type CertificateError = 'sign-in required' | 'invalid course' | 'invalid name' | 'course not finished';
+export type CertificateError = 'sign-in required' | 'invalid course' | 'invalid name' | 'course not finished' | 'test not passed';
 
-const KNOWN_ERRORS: CertificateError[] = ['sign-in required', 'invalid course', 'invalid name', 'course not finished'];
+const KNOWN_ERRORS: CertificateError[] = ['sign-in required', 'invalid course', 'invalid name', 'course not finished', 'test not passed'];
 
 export function certificateError(error: unknown): CertificateError | null {
   const message = typeof error === 'object' && error && 'message' in error ? String((error as { message: unknown }).message) : '';

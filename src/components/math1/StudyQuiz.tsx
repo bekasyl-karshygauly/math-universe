@@ -17,9 +17,14 @@ interface StudyQuizProps {
   label: string;
   lang: Language;
   resultActions?: ReactNode;
+  /** Shown under the score, e.g. whether the test is passed */
+  resultNote?: ReactNode;
+  /** Called once per attempt with the chosen options (indexes in the data, before shuffling) */
+  onFinish?: (answers: number[], score: number) => void;
+  onRetry?: () => void;
 }
 
-export function StudyQuiz({ id, questions, label, lang, resultActions }: StudyQuizProps) {
+export function StudyQuiz({ id, questions, label, lang, resultActions, resultNote, onFinish, onRetry }: StudyQuizProps) {
   const t = useT(lang);
   const [orders, setOrders] = useState(() => questions.map(q => shuffledIndices(q.options.length)));
   const [picked, setPicked] = useState<number[]>([]);
@@ -50,6 +55,7 @@ export function StudyQuiz({ id, questions, label, lang, resultActions }: StudyQu
       <div className="m1-test__card panel">
         <h4 ref={heading} tabIndex={-1} className="m1-test__text">{t('m1_test_results')}</h4>
         <p className="mono">{fmt(t('m1_test_score'), { score, total })}</p>
+        {resultNote}
         {score < total && (
           <details className="m1-test__review">
             <summary>{t('m1_test_review')}</summary>
@@ -70,6 +76,7 @@ export function StudyQuiz({ id, questions, label, lang, resultActions }: StudyQu
             setOrders(questions.map(q => shuffledIndices(q.options.length)));
             setPicked([]);
             setIndex(0);
+            onRetry?.();
           }}>
             <RotateCcw size={15} aria-hidden="true" /> {t('m1_retry')}
           </button>
@@ -117,6 +124,7 @@ export function StudyQuiz({ id, questions, label, lang, resultActions }: StudyQu
           <button type="button" className="btn btn--primary" onClick={() => {
             focusHeading.current = true;
             setIndex(index + 1);
+            if (index + 1 === total) onFinish?.(picked, score);
           }}>
             {t(index + 1 === total ? 'm1_test_show_results' : 'm1_test_next')} <ArrowRight size={16} aria-hidden="true" />
           </button>

@@ -45,6 +45,24 @@ export interface GroupPreview {
   display_name: string;
 }
 
+/** Results of one student in the test of one lecture, percent. */
+export interface LectureTestResult {
+  lesson: number;
+  attempts: number;
+  first: number;
+  best: number;
+  passed: boolean;
+  last: string;
+}
+
+/** Answers to one test question in the first attempts of the group's students. */
+export interface QuestionMistakes {
+  lesson: number;
+  question: number;
+  answered: number;
+  wrong: number;
+}
+
 export interface GroupStudent {
   user_id: string;
   name: string;
@@ -58,6 +76,8 @@ export interface GroupStudent {
   /** Best attempt, percent. */
   quiz_best: number | null;
   quiz_last: string | null;
+  /** Lecture tests of the group's course; only lectures with at least one attempt. */
+  tests: LectureTestResult[];
   study_7: number;
   course_7: number;
   total_7: number;
@@ -71,6 +91,7 @@ export interface GroupReport {
   group: { id: string; name: string; course_id: string; code: string; created_at: string; lesson_count: number };
   generated_at: string;
   students: GroupStudent[];
+  questions: QuestionMistakes[];
 }
 
 /** Server error messages the interface explains; anything else is shown as a generic failure. */

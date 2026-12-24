@@ -15,6 +15,7 @@ import { useActivityTracker } from '../lib/activity';
 import { CODE_PATTERN, normalizeCode } from '../lib/groups';
 import { useHashRoute, type Route } from '../lib/route';
 import { useIsTeacher } from '../lib/lessonAccess';
+import { clearGuestTests, rememberGuestTest } from '../lib/guestTests';
 
 import { LenisProvider, scrollToTop } from '../components/LenisProvider';
 import { Header } from '../components/Header';
@@ -58,7 +59,7 @@ const OnlineDialog = dynamic(() => import('../components/activity/OnlineDialog')
 const AchievementToast = dynamic(() => import('../components/AchievementToast').then((m) => m.AchievementToast), { ssr: false });
 
 export default function HomePage() {
-  const { user, loading, completeLesson, mergeLessonProgress, achievementQueue, dismissAchievement } = useAuth();
+  const { user, loading, completeLesson, submitLectureTest, mergeLessonProgress, achievementQueue, dismissAchievement } = useAuth();
   const reduceMotion = useReduceMotion();
   const [state, setState] = useState<AppState>({
     lang: 'ru',
@@ -123,12 +124,14 @@ export default function HomePage() {
   useEffect(() => {
     if (!isLoaded || !userId) return;
     let cancelled = false;
-    mergeLessonProgress(state.progress).then((merged) => {
+    const before = state.progress;
+    mergeLessonProgress(before).then((merged) => {
       if (cancelled || !merged) return;
       updateState((prev) => {
         const progress: Record<string, boolean[]> = { ...prev.progress };
         for (const [courseId, arr] of Object.entries(merged)) {
-          progress[courseId] = arr.map((done, i) => done || !!prev.progress[courseId]?.[i]);
+          // The account wins, except for lessons finished while the merge was running
+          progress[courseId] = arr.map((done, i) => done || (!!prev.progress[courseId]?.[i] && !before[courseId]?.[i]));
         }
         return { ...prev, progress };
       });
@@ -180,15 +183,13 @@ export default function HomePage() {
     };
     setState(resetState);
     saveStoredState(resetState);
+    clearGuestTests();
     showToast(t('t_reset'));
   };
 
-  const handleToggleProgress = (courseId: string, lessonIndex: number) => {
+  const markLesson = (courseId: string, lessonIndex: number, completed: boolean) => {
     const course = COURSES.find((c) => c.id === courseId);
     const total = course ? course.lessons.length : courseId === MATH1_COURSE_ID ? MATH1_LECTURE_COUNT : 10;
-    // Decided outside the state updater: updaters must stay pure (StrictMode calls them twice)
-    const completed = !state.progress[courseId]?.[lessonIndex];
-
     updateState((prev) => {
       const nextArr = [...(prev.progress[courseId] || [])];
       while (nextArr.length < total) nextArr.push(false);
@@ -203,7 +204,23 @@ export default function HomePage() {
     });
 
     if (completed) showToast(t('t_done'));
+  };
+
+  const handleToggleProgress = (courseId: string, lessonIndex: number) => {
+    // Decided outside the state updater: updaters must stay pure (StrictMode calls them twice)
+    const completed = !state.progress[courseId]?.[lessonIndex];
+    markLesson(courseId, lessonIndex, completed);
     completeLesson(courseId, lessonIndex, completed);
+  };
+
+  // A lecture of «Математика 1» is finished by its test. Signed in, the server grades the answers;
+  // a guest's answers wait in the browser until sign-in.
+  const handleLectureTest = async (lectureIndex: number, answers: number[], passedHere: boolean) => {
+    let passed = passedHere;
+    if (user) passed = await submitLectureTest(lectureIndex, answers);
+    else rememberGuestTest(lectureIndex, answers, passedHere);
+    if (passed && !state.progress[MATH1_COURSE_ID]?.[lectureIndex]) markLesson(MATH1_COURSE_ID, lectureIndex, true);
+    return passed;
   };
 
   const handleSetLessonLevel = (lessonId: string, level: 1 | 2 | 3) => {
@@ -346,7 +363,7 @@ export default function HomePage() {
                 <Math1View
                   lang={state.lang}
                   progress={state.progress[MATH1_COURSE_ID] || []}
-                  onToggleProgress={(idx) => handleToggleProgress(MATH1_COURSE_ID, idx)}
+                  onSubmitTest={handleLectureTest}
                   onOpenCourse={handleOpenCourse}
                   route={route}
                   onRoute={(r: Route, replace?: boolean) => navigate({ ...r, page: 'math1' }, { replace })}

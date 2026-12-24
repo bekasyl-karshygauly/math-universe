@@ -13,8 +13,9 @@ import { Button } from '../ui/Button';
 import { minutesText, shortDate } from '../activity/format';
 import {
   courseName, csvFileName, daysAgo, downloadText, errorText, lastActiveText, lessonTitle,
-  percentText, quizAverage, reportCsv,
+  percentText, quizAverage, reportCsv, testedLessons,
 } from './shared';
+import { LectureTests } from './LectureTests';
 import styles from './groups.module.css';
 
 type Period = 7 | 30;
@@ -141,6 +142,7 @@ export function GroupReportView({ lang, group, onMembersChanged }: {
       ) : (
         <>
           <LessonBars lang={lang} report={report} />
+          {testedLessons(report.group.course_id).length > 0 && <LectureTests lang={lang} report={report} students={students} />}
           <section aria-label={t.grp_students_title}>
             <h4 className={styles.blockTitle}>{t.grp_students_title}</h4>
             {removeError && <p role="alert" className="status status--danger">{removeError}</p>}
